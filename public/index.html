@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schwieterman Lab · HPCC partition activity</title>
+<style>
+  :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #14283a; background: #edf3f7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  header { background: #0d2b43; color: white; border-top: 5px solid #48b7a4; padding-block: 2.5rem 3rem; }
+  .wrap { width: min(1080px, 100% - 2rem); margin-inline: auto; }
+  .header-layout { display: flex; justify-content: space-between; align-items: flex-start; gap: .8rem 1.5rem; }
+  .pals-logo { display: block; flex: none; width: clamp(8.5rem, 34vw, 21rem); height: auto; border-radius: .5rem; }
+  header p { margin: 0 0 .4rem; color: #aee1dc; }
+  h1, h2, p, figure { margin: 0; }
+  h1 { font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1.08; letter-spacing: -.045em; }
+  h2 { font-size: 1.14rem; }
+  main { padding-block: 1.25rem 2.5rem; }
+  .status { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem .85rem; margin-bottom: 1rem; }
+  .badge { background: #dae7ee; border-radius: 100px; padding: .25rem .7rem; font-size: .875rem; font-weight: 650; }
+  .badge[data-mode="live"] { color: #08584f; background: #dbf3ec; }
+  .badge[data-mode="stale"] { color: #684710; background: #ffedc9; }
+  .detail { color: #485e71; font-size: .9rem; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  figure { background: white; border: 1px solid #d7e3eb; border-radius: 16px; padding: clamp(1rem, 3vw, 1.45rem); }
+  figure:first-child { grid-column: 1 / -1; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .35rem 1rem; }
+  .value { font-weight: 750; font-size: 1.8rem; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  canvas { display: block; width: 100%; height: 194px; margin-top: .85rem; }
+  .legend { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-top: .45rem; }
+  .dashed { width: 1.75rem; border-top: 2px dashed #596679; }
+  .averages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin: .85rem 0 0; }
+  .averages div { border-top: 1px solid #d7e3eb; padding-top: .65rem; }
+  .averages dd { margin: .2rem 0 0; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .averages small { display: block; color: #485e71; font-size: .8rem; }
+  footer { margin-top: 1rem; }
+  a { color: #0e615a; }
+  @media (max-width: 650px) { .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 450px) {
+    header { padding-block: 1.6rem 1.8rem; }
+    header p { font-size: .875rem; }
+    h1 { font-size: clamp(1.45rem, 6vw, 2rem); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap header-layout">
+    <div>
+      <p>Schwieterman Lab · UCR HPCC</p>
+      <h1>Partition activity</h1>
+    </div>
+    <img class="pals-logo" src="./pals-logo.png?wide" width="960" height="320" alt="PALs, Planetary Astrobiology Lab">
+  </div>
+</header>
+<main class="wrap">
+  <div class="status" role="status">
+    <span class="badge" id="badge">Connecting</span>
+    <span class="detail" id="status">Loading the rolling three-day window</span>
+  </div>
+  <div class="grid">
+    <figure>
+      <div class="top"><h2 id="cores-title">Allocated CPU cores</h2><p class="value" id="cores-value">—</p></div>
+      <p class="detail" id="cores-note">Latest reported allocation</p>
+      <canvas id="cores" role="img" aria-labelledby="cores-title cores-note" aria-describedby="capacity"></canvas>
+      <p class="detail legend"><span class="dashed" aria-hidden="true"></span><span id="capacity">Partition CPU capacity</span></p>
+      <h3>Average CPU allocation as a share of capacity</h3>
+      <dl class="averages">
+        <div><dt>1 hour</dt><dd><span id="average-1">—</span><small id="coverage-1"></small></dd></div>
+        <div><dt>1 day</dt><dd><span id="average-24">—</span><small id="coverage-24"></small></dd></div>
+        <div><dt>1 week</dt><dd><span id="average-168">—</span><small id="coverage-168"></small></dd></div>
+      </dl>
+    </figure>
+    <figure>
+      <div class="top"><h2 id="running-title">Running jobs</h2><p class="value" id="running-value">—</p></div>
+      <p class="detail" id="running-note">Latest reported count</p>
+      <canvas id="running" role="img" aria-labelledby="running-title running-note"></canvas>
+    </figure>
+    <figure>
+      <div class="top"><h2 id="queued-title">Queued jobs</h2><p class="value" id="queued-value">—</p></div>
+      <p class="detail" id="queued-note">Latest reported count</p>
+      <canvas id="queued" role="img" aria-labelledby="queued-title queued-note"></canvas>
+    </figure>
+  </div>
+  <footer class="detail">Shows the <code>schwietermanlab</code> partition. Gaps indicate missing readings. Times are shown in your local timezone. <a href="https://data.hpcc.ucr.edu/public-dashboards/68d2e4f765fd4bcc825f3e7fb423eb3f">UCR public Grafana</a></footer>
+  <noscript>This dashboard requires JavaScript.</noscript>
+</main>
+<script>
+  const interval = 5 * 60 * 1000;
+  const metrics = { cores: "#13776c", running: "#285f94", queued: "#a1671a" };
+  const byId = (id) => document.getElementById(id);
+  const integer = new Intl.NumberFormat();
+  const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 });
+  const timestamp = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+  let data;
+
+  function chart(key) {
+    const canvas = byId(key);
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const scale = window.devicePixelRatio || 1;
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+    ctx.font = "12px system-ui";
+    ctx.fillStyle = "#485e71";
+    const points = data?.series[key] ?? [];
+    if (!points.length) {
+      ctx.fillText(data ? "No samples in this window" : "Waiting for the public feed", 12, 24);
+      return;
+    }
+
+    const left = 42, right = width - 14, top = 12, bottom = height - 28;
+    const capacity = key === "cores" ? data.capacity : undefined;
+    const largest = Math.max(...points.map(([, value]) => value), capacity ?? 1);
+    const magnitude = 10 ** Math.floor(Math.log10(largest / 4));
+    const tick = Math.max(1, Math.ceil(largest / (4 * magnitude)) * magnitude);
+    const ceiling = Math.ceil(largest / tick) * tick;
+    const x = (time) => left + (right - left) * (time - data.start) / (data.end - data.start);
+    const y = (value) => bottom - (bottom - top) * value / ceiling;
+    ctx.textBaseline = "middle";
+    for (let value = 0; value <= ceiling; value += tick) {
+      ctx.strokeStyle = "#d7e3eb";
+      ctx.beginPath();
+      ctx.moveTo(left, y(value));
+      ctx.lineTo(right, y(value));
+      ctx.stroke();
+      ctx.textAlign = "right";
+      ctx.fillText(integer.format(value), left - 6, y(value));
+    }
+    for (let index = 0; index <= 3; index++) {
+      const time = data.start + index * (data.end - data.start) / 3;
+      ctx.textAlign = index === 0 ? "left" : index === 3 ? "right" : "center";
+      ctx.fillText(day.format(time), x(time), bottom + 17);
+    }
+    if (capacity) {
+      ctx.save();
+      ctx.setLineDash([7, 5]);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#596679";
+      ctx.beginPath();
+      ctx.moveTo(left, y(capacity));
+      ctx.lineTo(right, y(capacity));
+      ctx.stroke();
+      ctx.restore();
+    }
+    const cpu = data.series.cores;
+    const steps = cpu.slice(1).map(([time], index) => time - cpu[index][0]).sort((a, b) => a - b);
+    const typicalStep = steps[Math.floor(steps.length / 2)] || interval;
+    const sparse = points.length < (data.end - data.start) / (2 * typicalStep);
+    ctx.strokeStyle = metrics[key];
+    ctx.fillStyle = metrics[key];
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let previous;
+    for (const [time, value] of points) {
+      if (previous === undefined || time - previous > typicalStep * 1.5) ctx.moveTo(x(time), y(value));
+      else ctx.lineTo(x(time), y(value));
+      previous = time;
+    }
+    ctx.stroke();
+    if (sparse || points.length === 1) {
+      for (const [time, value] of points) {
+        ctx.beginPath();
+        ctx.arc(x(time), y(value), 2.6, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+  }
+
+  function render() {
+    if (data.capacity) {
+      byId("capacity").textContent = `${integer.format(data.capacity)}-core partition capacity (inferred from Grafana)`;
+    }
+    for (const item of data.averages ?? []) {
+      byId("average-" + item.hours).textContent = item.percent === null ? "—" : percent.format(item.percent / 100);
+      const coverage = percent.format(item.samples / item.expected);
+      byId("coverage-" + item.hours).textContent = item.percent === null
+        ? `Building history · ${coverage} coverage`
+        : `${coverage} coverage`;
+    }
+    for (const key of Object.keys(metrics)) {
+      const recent = data.series[key].at(-1);
+      const baseline = data.series.cores.at(-1)?.[0] ?? data.end;
+      const current = recent && baseline - recent[0] <= interval * 2;
+      byId(key + "-value").textContent = current ? integer.format(recent[1]) : "—";
+      byId(key + "-note").textContent = recent
+        ? `${current ? "Last reading" : "Last reported reading"} · ${timestamp.format(recent[0])}${current ? "" : " · " + integer.format(recent[1])}`
+        : "No reported samples in this window";
+      chart(key);
+    }
+  }
+
+  function status(mode, label, text) {
+    byId("badge").dataset.mode = mode;
+    byId("badge").textContent = label;
+    byId("status").textContent = text;
+  }
+
+  async function refresh() {
+    try {
+      const response = await fetch("./usage.json", { cache: "no-store", signal: AbortSignal.timeout(20000) });
+      if (!response.ok) throw new Error("Feed unavailable");
+      data = await response.json();
+      render();
+      const latest = data.series.cores.at(-1)[0];
+      const stale = data.stale || Date.now() - latest > 2 * interval;
+      status(stale ? "stale" : "live", stale ? "Stale data" : "Live feed",
+        `Latest CPU sample ${timestamp.format(latest)} · Checks every 5 minutes`);
+    } catch {
+      status("stale", data ? "Refresh failed" : "Feed unavailable",
+        data ? "Showing the last successful fetch · Will retry in 5 minutes" : "Will retry in 5 minutes");
+    } finally {
+      setTimeout(refresh, interval);
+    }
+  }
+
+  const observer = new ResizeObserver(entries => {
+    for (const entry of entries) chart(entry.target.id);
+  });
+  for (const key of Object.keys(metrics)) observer.observe(byId(key));
+  if (location.protocol === "file:") {
+    status("stale", "Local preview", "Run node preview.mjs and open http://127.0.0.1:8765/.");
+  } else {
+    refresh();
+  }
+</script>
+</body>
+</html>
