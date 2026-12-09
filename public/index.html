@@ -66,6 +66,7 @@
       <canvas id="cores" role="img" aria-labelledby="cores-title cores-note" aria-describedby="capacity"></canvas>
       <p class="detail legend"><span class="dashed" aria-hidden="true"></span><span id="capacity">Partition CPU capacity</span></p>
       <h3>Average CPU allocation as a share of capacity</h3>
+      <p class="detail">Cores reserved by Slurm, averaged over the available five-minute readings.</p>
       <dl class="averages">
         <div><dt>1 hour</dt><dd><span id="average-1">—</span><small id="coverage-1"></small></dd></div>
         <div><dt>1 day</dt><dd><span id="average-24">—</span><small id="coverage-24"></small></dd></div>
@@ -177,10 +178,10 @@
     }
     for (const item of data.averages ?? []) {
       byId("average-" + item.hours).textContent = item.percent === null ? "—" : percent.format(item.percent / 100);
-      const coverage = percent.format(item.samples / item.expected);
+      const readings = `${integer.format(item.samples)} / ${integer.format(item.expected)} readings`;
       byId("coverage-" + item.hours).textContent = item.percent === null
-        ? `Building history · ${coverage} coverage`
-        : `${coverage} coverage`;
+        ? `Building history · ${readings}`
+        : readings;
     }
     for (const key of Object.keys(metrics)) {
       const recent = data.series[key].at(-1);
@@ -200,19 +201,27 @@
     byId("status").textContent = text;
   }
 
+  function feedStatus(refreshFailed = false) {
+    const latest = data?.series.cores.at(-1)?.[0];
+    if (latest === undefined) {
+      status("stale", "Feed unavailable", "No CPU readings yet · Will retry in 5 minutes");
+      return;
+    }
+    const delayed = refreshFailed || data.stale || Date.now() - latest > 2 * interval;
+    const next = refreshFailed ? "Will retry in 5 minutes" : "Checks every 5 minutes";
+    status(delayed ? "stale" : "live", delayed ? "Data delayed" : "Live feed",
+      `Last CPU reading ${timestamp.format(latest)} · ${next}`);
+  }
+
   async function refresh() {
     try {
       const response = await fetch("./usage.json", { cache: "no-store", signal: AbortSignal.timeout(20000) });
       if (!response.ok) throw new Error("Feed unavailable");
       data = await response.json();
       render();
-      const latest = data.series.cores.at(-1)[0];
-      const stale = data.stale || Date.now() - latest > 2 * interval;
-      status(stale ? "stale" : "live", stale ? "Stale data" : "Live feed",
-        `Latest CPU sample ${timestamp.format(latest)} · Checks every 5 minutes`);
+      feedStatus();
     } catch {
-      status("stale", data ? "Refresh failed" : "Feed unavailable",
-        data ? "Showing the last successful fetch · Will retry in 5 minutes" : "Will retry in 5 minutes");
+      feedStatus(true);
     } finally {
       setTimeout(refresh, interval);
     }
