@@ -116,19 +116,23 @@
 
     const left = 42, right = width - 14, top = 12, bottom = height - 28;
     const capacity = key === "cores" ? data.capacity : undefined;
-    const largest = Math.max(...points.map(([, value]) => value), capacity ?? 1);
+    const largest = Math.max(...points.map(([, value]) => value), 1);
     const magnitude = 10 ** Math.floor(Math.log10(largest / 4));
     const tick = Math.max(1, Math.ceil(largest / (4 * magnitude)) * magnitude);
-    const ceiling = Math.ceil(largest / tick) * tick;
+    const tickCount = capacity ? 4 : Math.ceil(largest / tick);
+    const ceiling = capacity || tickCount * tick;
     const x = (time) => left + (right - left) * (time - data.start) / (data.end - data.start);
     const y = (value) => bottom - (bottom - top) * value / ceiling;
     ctx.textBaseline = "middle";
-    for (let value = 0; value <= ceiling; value += tick) {
-      ctx.strokeStyle = "#d7e3eb";
-      ctx.beginPath();
-      ctx.moveTo(left, y(value));
-      ctx.lineTo(right, y(value));
-      ctx.stroke();
+    for (let index = 0; index <= tickCount; index++) {
+      const value = index * ceiling / tickCount;
+      if (!capacity || index !== tickCount) {
+        ctx.strokeStyle = "#d7e3eb";
+        ctx.beginPath();
+        ctx.moveTo(left, y(value));
+        ctx.lineTo(right, y(value));
+        ctx.stroke();
+      }
       ctx.textAlign = "right";
       ctx.fillText(integer.format(value), left - 6, y(value));
     }
@@ -152,6 +156,10 @@
     const steps = cpu.slice(1).map(([time], index) => time - cpu[index][0]).sort((a, b) => a - b);
     const typicalStep = steps[Math.floor(steps.length / 2)] || interval;
     const sparse = points.length < (data.end - data.start) / (2 * typicalStep);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, top, width, bottom - top + 3);
+    ctx.clip();
     ctx.strokeStyle = metrics[key];
     ctx.fillStyle = metrics[key];
     ctx.lineWidth = 2;
@@ -170,6 +178,7 @@
         ctx.fill();
       }
     }
+    ctx.restore();
   }
 
   function render() {
