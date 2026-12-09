@@ -1,0 +1,13 @@
+{
+  "name": "schwietermanlab-dashboard",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "kv_namespaces": [{ "binding": "CPU_HISTORY" }],
+  "triggers": { "crons": ["7 * * * *"] },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/usage.json"]
+  }
+}
